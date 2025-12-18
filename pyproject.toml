@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "confwave"
+version = "0.1.0"
+description = "Audio fingerprinting and recognition using Conformer neural networks"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "AGPL-3.0-or-later"}
+authors = [
+    {name = "kacpi"}
+]
+dependencies = [
+    "tensorflow>=2.13.0",
+    "tensorflow-hub>=0.14.0",
+    "torch>=2.0.0",
+    "torchaudio>=2.0.0",
+    "librosa>=0.10.0",
+    "pydub>=0.25.0",
+    "pymilvus>=2.3.0",
+    "click>=8.1.0",
+    "mutagen>=1.47.0",
+    "numpy>=1.24.0",
+    "tqdm>=4.66.0",
+    "fastapi>=0.104.0",
+    "uvicorn>=0.24.0",
+    "python-multipart>=0.0.6",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0.0",
+    "pytest-cov>=4.0.0",
+]
+
+[project.scripts]
+confwave = "confwave.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-dir]
+"" = "src"

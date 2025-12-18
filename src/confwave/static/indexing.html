@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Indexing - ConfWave</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #fff;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .nav-link {
+            color: #8892b0;
+            text-decoration: none;
+            font-size: 0.9rem;
+        }
+
+        .nav-link:hover {
+            color: #fff;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 1.5rem;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 1.5rem;
+        }
+
+        .card-title {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: #a8b2d1;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        label {
+            display: block;
+            font-size: 0.85rem;
+            color: #8892b0;
+            margin-bottom: 0.5rem;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            color: #fff;
+            font-size: 0.95rem;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: #667eea;
+        }
+
+        .model-selector {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .model-option {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1rem;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .model-option:hover {
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .model-option.selected {
+            border-color: #667eea;
+            background: rgba(102, 126, 234, 0.1);
+        }
+
+        .model-option.unavailable {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .model-option input {
+            width: 16px;
+            height: 16px;
+            accent-color: #667eea;
+        }
+
+        .model-info {
+            flex: 1;
+        }
+
+        .model-name {
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: #fff;
+        }
+
+        .model-dim {
+            font-size: 0.75rem;
+            color: #8892b0;
+        }
+
+        .select-all-btn {
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #8892b0;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            margin-bottom: 0.75rem;
+        }
+
+        .select-all-btn:hover {
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .progress-section {
+            display: none;
+        }
+
+        .progress-section.active {
+            display: block;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-idle { background: rgba(255, 255, 255, 0.1); color: #8892b0; }
+        .status-scanning { background: rgba(78, 205, 196, 0.2); color: #4ecdc4; }
+        .status-indexing { background: rgba(102, 126, 234, 0.2); color: #667eea; }
+        .status-completed { background: rgba(46, 213, 115, 0.2); color: #2ed573; }
+        .status-error { background: rgba(255, 107, 129, 0.2); color: #ff6b81; }
+
+        .progress-bar-container {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            height: 20px;
+            overflow: hidden;
+            margin: 1rem 0;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            border-radius: 10px;
+            transition: width 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 600;
+            min-width: 40px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 1rem;
+            margin: 1rem 0;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 8px;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: #8892b0;
+            margin-top: 0.25rem;
+        }
+
+        .current-file {
+            padding: 1rem;
+            background: rgba(102, 126, 234, 0.1);
+            border-radius: 8px;
+            border-left: 3px solid #667eea;
+        }
+
+        .current-file-title {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .current-file-artist {
+            color: #8892b0;
+            font-size: 0.9rem;
+        }
+
+        .file-list {
+            max-height: 400px;
+            overflow-y: auto;
+            margin-top: 1rem;
+        }
+
+        .file-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.75rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .file-item:last-child {
+            border-bottom: none;
+        }
+
+        .file-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .file-title {
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .file-artist {
+            font-size: 0.85rem;
+            color: #8892b0;
+        }
+
+        .file-status {
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-left: 1rem;
+            flex-shrink: 0;
+        }
+
+        .file-status.pending { background: rgba(255, 255, 255, 0.1); color: #8892b0; }
+        .file-status.processing { background: rgba(102, 126, 234, 0.2); color: #667eea; }
+        .file-status.completed { background: rgba(46, 213, 115, 0.2); color: #2ed573; }
+        .file-status.skipped { background: rgba(255, 193, 7, 0.2); color: #ffc107; }
+        .file-status.error { background: rgba(255, 107, 129, 0.2); color: #ff6b81; }
+
+        .error-message {
+            padding: 1rem;
+            background: rgba(255, 107, 129, 0.1);
+            border-radius: 8px;
+            border-left: 3px solid #ff6b81;
+            color: #ff6b81;
+            margin-top: 1rem;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: #667eea;
+            animation: spin 1s linear infinite;
+            margin-right: 0.5rem;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Model stats table */
+        .model-stats-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            margin-top: 1rem;
+        }
+
+        .model-stats-table th,
+        .model-stats-table td {
+            padding: 8px 12px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .model-stats-table th {
+            color: #8892b0;
+            font-weight: 500;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+        }
+
+        .model-stats-table td {
+            color: #ccd6f6;
+        }
+
+        .model-stats-table .available {
+            color: #2ed573;
+        }
+
+        .model-stats-table .unavailable {
+            color: #ff6b81;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Index Music Library</h1>
+            <a href="/" class="nav-link">Back to Recognition</a>
+        </header>
+
+        <!-- Model Stats Card -->
+        <div class="card">
+            <div class="card-title">Model Status</div>
+            <table class="model-stats-table" id="modelStatsTable">
+                <thead>
+                    <tr>
+                        <th>Model</th>
+                        <th>Dimension</th>
+                        <th>Status</th>
+                        <th>Embeddings</th>
+                    </tr>
+                </thead>
+                <tbody id="modelStatsBody">
+                    <tr><td colspan="4" style="text-align: center; color: #8892b0;">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Start Indexing Form -->
+        <div class="card" id="startForm">
+            <div class="card-title">Start Indexing</div>
+            <form id="indexForm">
+                <div class="form-group">
+                    <label for="directory">Music Directory Path</label>
+                    <input type="text" id="directory" name="directory" placeholder="/path/to/music" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Select Models to Index</label>
+                    <div style="margin-bottom: 0.75rem;">
+                        <button type="button" class="select-all-btn" id="selectAllBtn">Select All</button>
+                        <button type="button" class="select-all-btn" id="deselectAllBtn">Deselect All</button>
+                    </div>
+                    <div class="model-selector" id="modelSelector">
+                        <!-- Populated by JavaScript -->
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="force" name="force">
+                        <label for="force" style="margin: 0;">Force re-index existing files</label>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary" id="startBtn">Start Indexing</button>
+            </form>
+        </div>
+
+        <!-- Progress Section -->
+        <div class="progress-section" id="progressSection">
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                    <div class="card-title" style="margin: 0;">Progress</div>
+                    <span class="status-badge status-idle" id="statusBadge">Idle</span>
+                </div>
+
+                <div class="progress-bar-container">
+                    <div class="progress-bar" id="progressBar" style="width: 0%;">0%</div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="stat-value" id="statProcessed">0</div>
+                        <div class="stat-label">Processed</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="statTotal">0</div>
+                        <div class="stat-label">Total Files</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="statIndexed">0</div>
+                        <div class="stat-label">Indexed</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="statEmbeddings">0</div>
+                        <div class="stat-label">Embeddings</div>
+                    </div>
+                </div>
+
+                <div class="current-file" id="currentFile" style="display: none;">
+                    <div style="display: flex; align-items: center; margin-bottom: 0.5rem;">
+                        <span class="spinner"></span>
+                        <span class="pulse">Currently processing:</span>
+                    </div>
+                    <div class="current-file-title" id="currentTitle">-</div>
+                    <div class="current-file-artist" id="currentArtist">-</div>
+                    <div id="currentStep" style="margin-top: 0.5rem; color: #667eea; font-size: 0.9rem;"></div>
+                </div>
+
+                <div class="error-message" id="errorMessage" style="display: none;"></div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Files</div>
+                <div class="file-list" id="fileList">
+                    <p style="color: #8892b0; text-align: center; padding: 2rem;">
+                        Waiting for indexing to start...
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const indexForm = document.getElementById('indexForm');
+        const startBtn = document.getElementById('startBtn');
+        const startFormCard = document.getElementById('startForm');
+        const progressSection = document.getElementById('progressSection');
+        const statusBadge = document.getElementById('statusBadge');
+        const progressBar = document.getElementById('progressBar');
+        const statProcessed = document.getElementById('statProcessed');
+        const statTotal = document.getElementById('statTotal');
+        const statIndexed = document.getElementById('statIndexed');
+        const statEmbeddings = document.getElementById('statEmbeddings');
+        const currentFile = document.getElementById('currentFile');
+        const currentTitle = document.getElementById('currentTitle');
+        const currentArtist = document.getElementById('currentArtist');
+        const currentStepEl = document.getElementById('currentStep');
+        const fileList = document.getElementById('fileList');
+        const errorMessage = document.getElementById('errorMessage');
+        const modelSelector = document.getElementById('modelSelector');
+        const modelStatsBody = document.getElementById('modelStatsBody');
+        const selectAllBtn = document.getElementById('selectAllBtn');
+
+        let eventSource = null;
+        let availableModels = [];
+
+        // Load models and stats
+        async function loadModels() {
+            try {
+                const [modelsRes, statsRes] = await Promise.all([
+                    fetch('/api/models'),
+                    fetch('/api/stats/all')
+                ]);
+
+                const modelsData = await modelsRes.json();
+                const statsData = await statsRes.json();
+
+                availableModels = modelsData.models;
+
+                // Update model stats table
+                modelStatsBody.innerHTML = statsData.models.map(m => `
+                    <tr>
+                        <td>${m.model}</td>
+                        <td>${m.embedding_dim}d</td>
+                        <td class="${m.available ? 'available' : 'unavailable'}">
+                            ${m.available ? 'Available' : 'Weights Missing'}
+                        </td>
+                        <td>${m.embeddings.toLocaleString()}</td>
+                    </tr>
+                `).join('');
+
+                // Populate model selector
+                modelSelector.innerHTML = availableModels.map(m => `
+                    <label class="model-option ${m.available ? '' : 'unavailable'}">
+                        <input type="checkbox" name="model" value="${m.name}"
+                               ${m.available ? '' : 'disabled'}
+                               ${m.name === 'yamnet' ? 'checked' : ''}>
+                        <div class="model-info">
+                            <div class="model-name">${m.name}</div>
+                            <div class="model-dim">${m.embedding_dim}d${m.available ? '' : ' - weights missing'}</div>
+                        </div>
+                    </label>
+                `).join('');
+
+                // Add change handlers for checkboxes to update visual state
+                document.querySelectorAll('.model-option:not(.unavailable)').forEach(option => {
+                    const checkbox = option.querySelector('input');
+
+                    // Handle checkbox change (direct click or programmatic)
+                    checkbox.addEventListener('change', () => {
+                        option.classList.toggle('selected', checkbox.checked);
+                    });
+
+                    // Handle click on the label area (not on checkbox itself)
+                    option.addEventListener('click', (e) => {
+                        if (e.target !== checkbox) {
+                            checkbox.checked = !checkbox.checked;
+                            checkbox.dispatchEvent(new Event('change'));
+                        }
+                    });
+
+                    // Initialize selected state
+                    if (checkbox.checked) {
+                        option.classList.add('selected');
+                    }
+                });
+
+            } catch (e) {
+                console.error('Failed to load models:', e);
+                modelStatsBody.innerHTML = '<tr><td colspan="4" style="color: #ff6b81;">Failed to load</td></tr>';
+            }
+        }
+
+        loadModels();
+
+        // Select all available models
+        selectAllBtn.addEventListener('click', () => {
+            document.querySelectorAll('.model-option:not(.unavailable) input').forEach(cb => {
+                cb.checked = true;
+                cb.dispatchEvent(new Event('change'));
+            });
+        });
+
+        // Deselect all models
+        document.getElementById('deselectAllBtn').addEventListener('click', () => {
+            document.querySelectorAll('.model-option:not(.unavailable) input').forEach(cb => {
+                cb.checked = false;
+                cb.dispatchEvent(new Event('change'));
+            });
+        });
+
+        // Check initial progress state on page load
+        async function checkInitialState() {
+            try {
+                const res = await fetch('/api/index/progress');
+                const data = await res.json();
+
+                if (data.status === 'indexing' || data.status === 'scanning') {
+                    progressSection.classList.add('active');
+                    startFormCard.style.display = 'none';
+                    startEventStream();
+                }
+            } catch (e) {
+                console.error('Failed to check initial state:', e);
+            }
+        }
+
+        checkInitialState();
+
+        indexForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const directory = document.getElementById('directory').value;
+            const force = document.getElementById('force').checked;
+            const selectedModels = Array.from(document.querySelectorAll('input[name="model"]:checked'))
+                .map(cb => cb.value);
+
+            if (selectedModels.length === 0) {
+                alert('Please select at least one model');
+                return;
+            }
+
+            startBtn.disabled = true;
+            startBtn.textContent = 'Starting...';
+
+            try {
+                const res = await fetch('/api/index', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ directory, force, models: selectedModels }),
+                });
+
+                const data = await res.json();
+
+                if (data.success) {
+                    progressSection.classList.add('active');
+                    startFormCard.style.display = 'none';
+                    startEventStream();
+                } else {
+                    alert(data.message);
+                    startBtn.disabled = false;
+                    startBtn.textContent = 'Start Indexing';
+                }
+            } catch (err) {
+                alert('Failed to start indexing: ' + err.message);
+                startBtn.disabled = false;
+                startBtn.textContent = 'Start Indexing';
+            }
+        });
+
+        function startEventStream() {
+            if (eventSource) {
+                eventSource.close();
+            }
+
+            eventSource = new EventSource('/api/index/progress/stream');
+
+            eventSource.onmessage = (e) => {
+                const data = JSON.parse(e.data);
+                updateProgress(data);
+            };
+
+            eventSource.onerror = () => {
+                eventSource.close();
+            };
+        }
+
+        function updateProgress(data) {
+            // Update status badge
+            statusBadge.className = 'status-badge status-' + data.status;
+            statusBadge.textContent = data.status.charAt(0).toUpperCase() + data.status.slice(1);
+
+            // Update progress bar
+            const percent = data.percent_complete || 0;
+            progressBar.style.width = percent + '%';
+            progressBar.textContent = percent + '%';
+
+            // Update stats
+            statProcessed.textContent = data.processed_files;
+            statTotal.textContent = data.total_files;
+            statEmbeddings.textContent = data.total_embeddings;
+
+            // Count indexed files
+            const indexedCount = data.files.filter(f => f.status === 'completed').length;
+            statIndexed.textContent = indexedCount;
+
+            // Update current file
+            if (data.current_file && data.status === 'indexing') {
+                currentFile.style.display = 'block';
+                currentTitle.textContent = data.current_file_title || data.current_file;
+                currentArtist.textContent = data.current_file_artist || 'Unknown Artist';
+
+                // Find the current file's step
+                const currentFileData = data.files.find(f => f.filename === data.current_file);
+                if (currentFileData && currentFileData.step) {
+                    currentStepEl.textContent = currentFileData.step;
+                } else {
+                    currentStepEl.textContent = '';
+                }
+            } else {
+                currentFile.style.display = 'none';
+                currentStepEl.textContent = '';
+            }
+
+            // Update file list
+            if (data.files.length > 0) {
+                fileList.innerHTML = data.files.map(file => {
+                    let statusText = file.status;
+                    let extraInfo = '';
+
+                    if (file.status === 'processing' && file.step) {
+                        statusText = file.step;
+                    } else if (file.status === 'completed' && file.embeddings_count) {
+                        extraInfo = ` - ${file.embeddings_count} embeddings`;
+                    } else if (file.status === 'error' && file.error) {
+                        extraInfo = ` - ${file.error}`;
+                    }
+
+                    return `
+                    <div class="file-item">
+                        <div class="file-info">
+                            <div class="file-title">${escapeHtml(file.title)}</div>
+                            <div class="file-artist">${escapeHtml(file.artist)}${extraInfo}</div>
+                        </div>
+                        <span class="file-status ${file.status}">${escapeHtml(statusText)}</span>
+                    </div>
+                `}).join('');
+
+                // Auto-scroll to show current processing file
+                const processingItem = fileList.querySelector('.file-status.processing');
+                if (processingItem) {
+                    processingItem.closest('.file-item').scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            }
+
+            // Show error if any
+            if (data.error_message) {
+                errorMessage.style.display = 'block';
+                errorMessage.textContent = data.error_message;
+            }
+
+            // If completed or error, show form again and reload stats
+            if (data.status === 'completed' || data.status === 'error') {
+                if (eventSource) {
+                    eventSource.close();
+                }
+                startFormCard.style.display = 'block';
+                startBtn.disabled = false;
+                startBtn.textContent = 'Start Indexing';
+                loadModels(); // Refresh stats
+            }
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>

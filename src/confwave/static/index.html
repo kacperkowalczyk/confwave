@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ConfWave</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            padding: 20px;
+        }
+
+        .container {
+            text-align: center;
+            max-width: 800px;
+            width: 100%;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+
+        .subtitle {
+            color: #8892b0;
+            margin-bottom: 2rem;
+            font-size: 0.95rem;
+        }
+
+        .mode-toggle {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 1.5rem;
+        }
+
+        .mode-btn {
+            padding: 8px 16px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: transparent;
+            color: #8892b0;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .mode-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .mode-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: transparent;
+        }
+
+        .listen-btn {
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 40px rgba(102, 126, 234, 0.4);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin: 0 auto 2rem;
+        }
+
+        .listen-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 15px 50px rgba(102, 126, 234, 0.5);
+        }
+
+        .listen-btn:active {
+            transform: scale(0.98);
+        }
+
+        .file-upload-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 24px;
+            border-radius: 30px;
+            background: rgba(255, 255, 255, 0.1);
+            color: #a8b2d1;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 1.5rem;
+        }
+
+        .file-upload-btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+            color: #fff;
+        }
+
+        .file-upload-btn svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        .file-upload-btn.processing {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            cursor: wait;
+        }
+
+        .listen-btn.listening {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            animation: pulse 1.5s infinite;
+        }
+
+        .listen-btn.processing {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            cursor: wait;
+        }
+
+        .listen-btn svg {
+            width: 36px;
+            height: 36px;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                box-shadow: 0 10px 40px rgba(240, 147, 251, 0.4);
+            }
+            50% {
+                box-shadow: 0 10px 60px rgba(240, 147, 251, 0.6);
+            }
+        }
+
+        .status {
+            color: #8892b0;
+            font-size: 0.9rem;
+            margin-bottom: 1.5rem;
+            min-height: 24px;
+        }
+
+        .result {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 1.5rem;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            display: none;
+        }
+
+        .result.visible {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result.success {
+            border-color: rgba(102, 126, 234, 0.3);
+        }
+
+        .result.error {
+            border-color: rgba(245, 87, 108, 0.3);
+        }
+
+        .song-title {
+            font-size: 1.4rem;
+            font-weight: 600;
+            margin-bottom: 0.3rem;
+        }
+
+        .song-artist {
+            color: #a8b2d1;
+            font-size: 1.1rem;
+            margin-bottom: 1rem;
+        }
+
+        .confidence {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            color: #8892b0;
+            font-size: 0.85rem;
+        }
+
+        .confidence-bar {
+            width: 100px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            border-radius: 2px;
+            transition: width 0.5s ease;
+        }
+
+        .error-message {
+            color: #f5576c;
+        }
+
+        .alternatives {
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .alternatives-header {
+            font-size: 0.8rem;
+            color: #8892b0;
+            margin-bottom: 0.5rem;
+        }
+
+        .alt-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            font-size: 0.85rem;
+        }
+
+        .alt-item:last-child {
+            border-bottom: none;
+        }
+
+        .alt-info {
+            flex: 1;
+            text-align: left;
+        }
+
+        .alt-title {
+            color: #ccd6f6;
+        }
+
+        .alt-artist {
+            color: #8892b0;
+            font-size: 0.75rem;
+        }
+
+        .alt-confidence {
+            color: #667eea;
+            font-size: 0.75rem;
+            min-width: 40px;
+            text-align: right;
+        }
+
+        /* Benchmark table styles */
+        .benchmark-result {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 1.5rem;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            display: none;
+            overflow-x: auto;
+        }
+
+        .benchmark-result.visible {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .benchmark-result h3 {
+            font-size: 1rem;
+            margin-bottom: 1rem;
+            color: #ccd6f6;
+        }
+
+        .benchmark-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+
+        .benchmark-table th,
+        .benchmark-table td {
+            padding: 10px 12px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .benchmark-table th {
+            color: #8892b0;
+            font-weight: 500;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .benchmark-table td {
+            color: #ccd6f6;
+        }
+
+        .benchmark-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .benchmark-table .model-name {
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .benchmark-table .match-found {
+            color: #64ffda;
+        }
+
+        .benchmark-table .no-match {
+            color: #8892b0;
+        }
+
+        .benchmark-table .error {
+            color: #f5576c;
+        }
+
+        .benchmark-table .time-cell {
+            font-family: monospace;
+            color: #ffd700;
+        }
+
+        .benchmark-table .best-time {
+            color: #64ffda;
+            font-weight: 600;
+        }
+
+        .benchmark-table .confidence-cell {
+            color: #667eea;
+        }
+
+        .benchmark-table .high-confidence {
+            color: #64ffda;
+        }
+
+        .stats {
+            position: fixed;
+            bottom: 20px;
+            color: #5a6a8a;
+            font-size: 0.8rem;
+        }
+
+        .stats a {
+            color: #667eea;
+            text-decoration: none;
+            margin-left: 1rem;
+        }
+
+        .stats a:hover {
+            text-decoration: underline;
+        }
+
+        .model-selector {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 1.5rem;
+        }
+
+        .model-selector.hidden {
+            display: none;
+        }
+
+        .model-selector label {
+            color: #8892b0;
+            font-size: 0.85rem;
+        }
+
+        .model-selector select {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            padding: 8px 12px;
+            color: #fff;
+            font-size: 0.9rem;
+            cursor: pointer;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        .model-selector select:hover {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+
+        .model-selector select:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.2);
+        }
+
+        .model-selector select option {
+            background: #1a1a2e;
+            color: #fff;
+        }
+
+        .timing-info {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            margin-top: 0.75rem;
+            font-size: 0.75rem;
+            color: #8892b0;
+        }
+
+        .timing-info span {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .timing-info .time-value {
+            color: #ffd700;
+            font-family: monospace;
+        }
+
+        .song-position {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin: 0.75rem 0;
+            font-size: 0.9rem;
+            color: #a8b2d1;
+        }
+
+        .song-position .position-value {
+            color: #64ffda;
+            font-family: monospace;
+            font-weight: 600;
+        }
+
+        .song-position .duration-value {
+            color: #8892b0;
+            font-family: monospace;
+        }
+
+        .song-duration {
+            color: #667eea;
+            font-size: 0.85rem;
+            margin-left: auto;
+            font-family: monospace;
+        }
+
+        .songs-section {
+            margin-top: 2rem;
+            width: 100%;
+            max-width: 600px;
+        }
+
+        .songs-toggle {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 12px 16px;
+            color: #a8b2d1;
+            font-size: 0.9rem;
+            cursor: pointer;
+            width: 100%;
+            text-align: left;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.2s ease;
+        }
+
+        .songs-toggle:hover {
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .songs-toggle .arrow {
+            transition: transform 0.2s ease;
+        }
+
+        .songs-toggle.open .arrow {
+            transform: rotate(180deg);
+        }
+
+        .songs-list {
+            display: none;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-top: none;
+            border-radius: 0 0 8px 8px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .songs-list.open {
+            display: block;
+        }
+
+        .song-item {
+            padding: 10px 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .song-item:last-child {
+            border-bottom: none;
+        }
+
+        .song-id {
+            background: rgba(102, 126, 234, 0.2);
+            color: #667eea;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            min-width: 36px;
+            text-align: center;
+        }
+
+        .song-info {
+            flex: 1;
+            text-align: left;
+            overflow: hidden;
+        }
+
+        .song-info-title {
+            font-size: 0.9rem;
+            color: #fff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .song-info-artist {
+            font-size: 0.8rem;
+            color: #8892b0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .visualizer {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            height: 30px;
+            margin-bottom: 1rem;
+        }
+
+        .visualizer-bar {
+            width: 4px;
+            background: linear-gradient(180deg, #667eea, #764ba2);
+            border-radius: 2px;
+            transition: height 0.1s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>ConfWave</h1>
+        <p class="subtitle">Tap to identify what's playing</p>
+
+        <div class="mode-toggle">
+            <button class="mode-btn active" data-mode="single">Single Model</button>
+            <button class="mode-btn" data-mode="benchmark">Benchmark All</button>
+        </div>
+
+        <div class="model-selector" id="modelSelector">
+            <label for="modelSelect">Model:</label>
+            <select id="modelSelect">
+                <option value="">Loading models...</option>
+            </select>
+        </div>
+
+        <div class="visualizer" id="visualizer" style="display: none;">
+            <div class="visualizer-bar"></div>
+            <div class="visualizer-bar"></div>
+            <div class="visualizer-bar"></div>
+            <div class="visualizer-bar"></div>
+            <div class="visualizer-bar"></div>
+            <div class="visualizer-bar"></div>
+            <div class="visualizer-bar"></div>
+            <div class="visualizer-bar"></div>
+        </div>
+
+        <button class="listen-btn" id="listenBtn">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/>
+                <path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/>
+            </svg>
+            <span>Listen</span>
+        </button>
+
+        <label class="file-upload-btn" id="fileUploadBtn">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M9 16h6v-6h4l-7-7-7 7h4v6zm-4 2h14v2H5v-2z"/>
+            </svg>
+            <span>Upload File</span>
+            <input type="file" id="fileInput" accept="audio/*" hidden>
+        </label>
+
+        <p class="status" id="status">Ready to listen</p>
+
+        <!-- Single model result -->
+        <div class="result" id="result">
+            <p class="song-title" id="songTitle"></p>
+            <p class="song-artist" id="songArtist"></p>
+            <div class="song-position" id="songPosition" style="display: none;">
+                <span>Matched at</span>
+                <span class="position-value" id="positionValue">0:00</span>
+                <span id="durationDisplay"></span>
+            </div>
+            <div class="confidence">
+                <span>Confidence:</span>
+                <div class="confidence-bar">
+                    <div class="confidence-fill" id="confidenceFill"></div>
+                </div>
+                <span id="confidenceText">0%</span>
+            </div>
+            <div class="timing-info" id="timingInfo" style="display: none;">
+                <span>Embed: <span class="time-value" id="embedTime">-</span></span>
+                <span>Search: <span class="time-value" id="searchTime">-</span></span>
+            </div>
+            <div class="alternatives" id="alternatives" style="display: none;">
+                <div class="alternatives-header">Other possible matches:</div>
+                <div id="alternativesList"></div>
+            </div>
+        </div>
+
+        <!-- Benchmark result table -->
+        <div class="benchmark-result" id="benchmarkResult">
+            <h3>Model Comparison</h3>
+            <table class="benchmark-table">
+                <thead>
+                    <tr>
+                        <th>Model</th>
+                        <th>Result</th>
+                        <th>Confidence</th>
+                        <th>Embed Time</th>
+                        <th>Search Time</th>
+                        <th>Total</th>
+                    </tr>
+                </thead>
+                <tbody id="benchmarkTableBody">
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="songs-section">
+        <button class="songs-toggle" id="songsToggle">
+            <span>Indexed Songs</span>
+            <span class="arrow">▼</span>
+        </button>
+        <div class="songs-list" id="songsList"></div>
+    </div>
+
+    <div class="stats" id="stats"></div>
+
+    <script>
+        const listenBtn = document.getElementById('listenBtn');
+        const status = document.getElementById('status');
+        const result = document.getElementById('result');
+        const benchmarkResult = document.getElementById('benchmarkResult');
+        const visualizer = document.getElementById('visualizer');
+        const visualizerBars = visualizer.querySelectorAll('.visualizer-bar');
+        const statsEl = document.getElementById('stats');
+        const modeBtns = document.querySelectorAll('.mode-btn');
+        const modelSelector = document.getElementById('modelSelector');
+        const modelSelect = document.getElementById('modelSelect');
+
+        let mediaRecorder = null;
+        let audioChunks = [];
+        let isListening = false;
+        let audioContext = null;
+        let analyser = null;
+        let animationId = null;
+        let currentMode = 'single'; // 'single' or 'benchmark'
+        let availableModels = [];
+
+        // Load available models
+        async function loadModels() {
+            try {
+                const res = await fetch('/api/stats/all');
+                const data = await res.json();
+                availableModels = data.models;
+
+                // Populate select with indexed models
+                const indexedModels = data.models.filter(m => m.embeddings > 0);
+                if (indexedModels.length > 0) {
+                    modelSelect.innerHTML = indexedModels.map(m =>
+                        `<option value="${m.model}">${m.model} (${m.embeddings} embeddings)</option>`
+                    ).join('');
+
+                    // Default to conformer-large if available, otherwise first model
+                    const defaultModel = indexedModels.find(m => m.model === 'conformer-large') || indexedModels[0];
+                    modelSelect.value = defaultModel.model;
+                } else {
+                    modelSelect.innerHTML = '<option value="">No models indexed</option>';
+                }
+            } catch (e) {
+                modelSelect.innerHTML = '<option value="">Failed to load models</option>';
+            }
+        }
+        loadModels();
+
+        // Mode toggle
+        modeBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                modeBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentMode = btn.dataset.mode;
+
+                // Show/hide model selector based on mode
+                if (currentMode === 'benchmark') {
+                    modelSelector.classList.add('hidden');
+                } else {
+                    modelSelector.classList.remove('hidden');
+                }
+
+                // Hide results when switching modes
+                result.classList.remove('visible');
+                benchmarkResult.classList.remove('visible');
+                status.textContent = currentMode === 'benchmark'
+                    ? 'Benchmark mode: test all models'
+                    : 'Ready to listen';
+            });
+        });
+
+        // Load stats on page load
+        async function loadStats() {
+            try {
+                const res = await fetch('/api/stats/all');
+                const data = await res.json();
+                const indexed = data.models.filter(m => m.embeddings > 0);
+                statsEl.innerHTML = `${indexed.length} models indexed <a href="/indexing">Index more</a>`;
+            } catch (e) {
+                statsEl.innerHTML = '<a href="/indexing">Index music</a>';
+            }
+        }
+        loadStats();
+
+        // Visualizer animation
+        function updateVisualizer() {
+            if (!analyser) return;
+
+            const dataArray = new Uint8Array(analyser.frequencyBinCount);
+            analyser.getByteFrequencyData(dataArray);
+
+            const step = Math.floor(dataArray.length / visualizerBars.length);
+            visualizerBars.forEach((bar, i) => {
+                const value = dataArray[i * step];
+                const height = Math.max(4, (value / 255) * 30);
+                bar.style.height = `${height}px`;
+            });
+
+            animationId = requestAnimationFrame(updateVisualizer);
+        }
+
+        async function startListening() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    audio: {
+                        sampleRate: 16000,
+                        channelCount: 1,
+                        echoCancellation: false,
+                        noiseSuppression: false,
+                        autoGainControl: false,
+                    }
+                });
+
+                // Set up audio context for visualization
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                analyser = audioContext.createAnalyser();
+                analyser.fftSize = 256;
+                const source = audioContext.createMediaStreamSource(stream);
+                source.connect(analyser);
+
+                // Start visualization
+                visualizer.style.display = 'flex';
+                updateVisualizer();
+
+                // Set up media recorder
+                mediaRecorder = new MediaRecorder(stream, {
+                    mimeType: 'audio/webm;codecs=opus'
+                });
+                audioChunks = [];
+
+                mediaRecorder.ondataavailable = (e) => {
+                    if (e.data.size > 0) {
+                        audioChunks.push(e.data);
+                    }
+                };
+
+                mediaRecorder.onstop = async () => {
+                    // Stop visualization
+                    cancelAnimationFrame(animationId);
+                    visualizer.style.display = 'none';
+                    visualizerBars.forEach(bar => bar.style.height = '4px');
+
+                    // Clean up audio context
+                    if (audioContext) {
+                        audioContext.close();
+                        audioContext = null;
+                    }
+
+                    // Stop all tracks
+                    stream.getTracks().forEach(track => track.stop());
+
+                    // Process recording
+                    await processRecording();
+                };
+
+                mediaRecorder.start();
+                isListening = true;
+                listenBtn.classList.add('listening');
+                listenBtn.querySelector('span').textContent = 'Listening...';
+                status.textContent = 'Listening... Tap again to stop';
+                result.classList.remove('visible');
+                benchmarkResult.classList.remove('visible');
+
+                // Auto-stop after 10 seconds
+                setTimeout(() => {
+                    if (isListening) {
+                        stopListening();
+                    }
+                }, 10000);
+
+            } catch (err) {
+                console.error('Microphone error:', err);
+                status.textContent = 'Microphone access denied';
+                result.classList.add('visible', 'error');
+                result.innerHTML = '<p class="error-message">Please allow microphone access to use this feature.</p>';
+            }
+        }
+
+        function stopListening() {
+            if (mediaRecorder && isListening) {
+                isListening = false;
+                mediaRecorder.stop();
+                listenBtn.classList.remove('listening');
+                listenBtn.classList.add('processing');
+                listenBtn.querySelector('span').textContent = 'Processing...';
+                status.textContent = currentMode === 'benchmark'
+                    ? 'Running benchmark on all models...'
+                    : 'Analyzing audio...';
+            }
+        }
+
+        async function processRecording() {
+            try {
+                const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                const formData = new FormData();
+                formData.append('audio', audioBlob, 'recording.webm');
+
+                if (currentMode === 'benchmark') {
+                    await processBenchmark(formData);
+                } else {
+                    // Add selected model to request
+                    const selectedModel = modelSelect.value;
+                    if (selectedModel) {
+                        formData.append('model', selectedModel);
+                    }
+
+                    const response = await fetch('/api/recognize', {
+                        method: 'POST',
+                        body: formData
+                    });
+                    const data = await response.json();
+                    displayResult(data);
+                }
+
+            } catch (err) {
+                console.error('Recognition error:', err);
+                result.classList.add('visible', 'error');
+                result.innerHTML = '<p class="error-message">Recognition failed. Please try again.</p>';
+                status.textContent = 'Error occurred';
+            }
+
+            // Reset button
+            listenBtn.classList.remove('processing');
+            listenBtn.querySelector('span').textContent = 'Listen';
+        }
+
+        async function processBenchmark(formData) {
+            const response = await fetch('/api/benchmark', {
+                method: 'POST',
+                body: formData
+            });
+            const data = await response.json();
+            displayBenchmarkResult(data);
+        }
+
+        function displayResult(data) {
+            const alternatives = document.getElementById('alternatives');
+            const alternativesList = document.getElementById('alternativesList');
+            const timingInfo = document.getElementById('timingInfo');
+            const songPosition = document.getElementById('songPosition');
+            benchmarkResult.classList.remove('visible');
+
+            if (data.success && data.song) {
+                result.classList.remove('error');
+                result.classList.add('visible', 'success');
+                document.getElementById('songTitle').textContent = data.song.title;
+                document.getElementById('songArtist').textContent = data.song.artist;
+                document.getElementById('confidenceFill').style.width = `${data.confidence * 100}%`;
+                document.getElementById('confidenceText').textContent = `${Math.round(data.confidence * 100)}%`;
+                status.textContent = `Song identified! (${data.model || 'unknown'})`;
+
+                // Show song position if available
+                if (data.song_position_formatted) {
+                    document.getElementById('positionValue').textContent = data.song_position_formatted;
+                    // Show duration if available
+                    const durationDisplay = document.getElementById('durationDisplay');
+                    if (data.song.duration_formatted && data.song.duration_formatted !== 'Unknown') {
+                        durationDisplay.innerHTML = `<span class="duration-value">/ ${data.song.duration_formatted}</span>`;
+                    } else {
+                        durationDisplay.innerHTML = '';
+                    }
+                    songPosition.style.display = 'flex';
+                } else {
+                    songPosition.style.display = 'none';
+                }
+
+                // Show timing info if available
+                if (data.embedding_time_ms !== undefined || data.search_time_ms !== undefined) {
+                    document.getElementById('embedTime').textContent =
+                        data.embedding_time_ms ? `${Math.round(data.embedding_time_ms)}ms` : '-';
+                    document.getElementById('searchTime').textContent =
+                        data.search_time_ms ? `${Math.round(data.search_time_ms)}ms` : '-';
+                    timingInfo.style.display = 'flex';
+                } else {
+                    timingInfo.style.display = 'none';
+                }
+
+                // Show alternatives if available
+                if (data.alternatives && data.alternatives.length > 0) {
+                    alternativesList.innerHTML = data.alternatives.map(alt => `
+                        <div class="alt-item">
+                            <div class="alt-info">
+                                <div class="alt-title">${alt.song.title}</div>
+                                <div class="alt-artist">${alt.song.artist}</div>
+                            </div>
+                            <div class="alt-confidence">${Math.round(alt.confidence * 100)}%</div>
+                        </div>
+                    `).join('');
+                    alternatives.style.display = 'block';
+                } else {
+                    alternatives.style.display = 'none';
+                }
+            } else {
+                result.classList.remove('success');
+                result.classList.add('visible', 'error');
+                result.innerHTML = `<p class="error-message">${data.message || 'No match found'}</p>`;
+                status.textContent = 'No match found';
+                alternatives.style.display = 'none';
+                timingInfo.style.display = 'none';
+                songPosition.style.display = 'none';
+            }
+        }
+
+        function displayBenchmarkResult(data) {
+            result.classList.remove('visible');
+
+            if (!data.success || !data.results) {
+                status.textContent = 'Benchmark failed';
+                return;
+            }
+
+            // Find best times for highlighting
+            const indexedResults = data.results.filter(r => r.indexed);
+            const bestEmbedTime = Math.min(...indexedResults.map(r => r.embedding_time_ms || Infinity));
+            const bestSearchTime = Math.min(...indexedResults.map(r => r.search_time_ms || Infinity));
+            const bestTotalTime = Math.min(...indexedResults.map(r => r.total_time_ms || Infinity));
+
+            const tbody = document.getElementById('benchmarkTableBody');
+            tbody.innerHTML = data.results.map(r => {
+                let resultCell, confidenceCell;
+
+                if (!r.available) {
+                    resultCell = `<span class="error">Weights not found</span>`;
+                    confidenceCell = '-';
+                } else if (!r.indexed) {
+                    resultCell = `<span class="no-match">Not indexed</span>`;
+                    confidenceCell = '-';
+                } else if (r.error) {
+                    resultCell = `<span class="error">${r.error}</span>`;
+                    confidenceCell = '-';
+                } else if (r.song) {
+                    resultCell = `<span class="match-found">${r.song.title}</span>`;
+                    const confClass = r.confidence >= 0.7 ? 'high-confidence' : 'confidence-cell';
+                    confidenceCell = `<span class="${confClass}">${Math.round(r.confidence * 100)}%</span>`;
+                } else {
+                    resultCell = `<span class="no-match">No match</span>`;
+                    confidenceCell = `<span class="confidence-cell">${Math.round(r.confidence * 100)}%</span>`;
+                }
+
+                const embedClass = r.embedding_time_ms === bestEmbedTime ? 'best-time' : 'time-cell';
+                const searchClass = r.search_time_ms === bestSearchTime ? 'best-time' : 'time-cell';
+                const totalClass = r.total_time_ms === bestTotalTime ? 'best-time' : 'time-cell';
+
+                return `
+                    <tr>
+                        <td class="model-name">${r.model}</td>
+                        <td>${resultCell}</td>
+                        <td>${confidenceCell}</td>
+                        <td class="${embedClass}">${r.indexed ? r.embedding_time_ms.toFixed(0) + 'ms' : '-'}</td>
+                        <td class="${searchClass}">${r.indexed ? r.search_time_ms.toFixed(0) + 'ms' : '-'}</td>
+                        <td class="${totalClass}">${r.indexed ? r.total_time_ms.toFixed(0) + 'ms' : '-'}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            benchmarkResult.classList.add('visible');
+            status.textContent = `Benchmark complete: ${indexedResults.length} models tested`;
+        }
+
+        listenBtn.addEventListener('click', () => {
+            if (isListening) {
+                stopListening();
+            } else {
+                startListening();
+            }
+        });
+
+        // File upload handling
+        const fileInput = document.getElementById('fileInput');
+        const fileUploadBtn = document.getElementById('fileUploadBtn');
+
+        fileInput.addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            // Update UI
+            fileUploadBtn.classList.add('processing');
+            fileUploadBtn.querySelector('span').textContent = 'Processing...';
+            status.textContent = currentMode === 'benchmark'
+                ? `Benchmarking: ${file.name}`
+                : `Analyzing: ${file.name}`;
+            result.classList.remove('visible');
+            benchmarkResult.classList.remove('visible');
+
+            try {
+                const formData = new FormData();
+                formData.append('audio', file);
+
+                if (currentMode === 'benchmark') {
+                    await processBenchmark(formData);
+                } else {
+                    // Add selected model to request
+                    const selectedModel = modelSelect.value;
+                    if (selectedModel) {
+                        formData.append('model', selectedModel);
+                    }
+
+                    const response = await fetch('/api/recognize', {
+                        method: 'POST',
+                        body: formData
+                    });
+                    const data = await response.json();
+                    displayResult(data);
+                }
+
+            } catch (err) {
+                console.error('Recognition error:', err);
+                result.classList.add('visible', 'error');
+                result.innerHTML = '<p class="error-message">Recognition failed. Please try again.</p>';
+                status.textContent = 'Error occurred';
+            }
+
+            // Reset button
+            fileUploadBtn.classList.remove('processing');
+            fileUploadBtn.querySelector('span').textContent = 'Upload File';
+            fileInput.value = ''; // Reset file input
+        });
+
+        // Songs list handling
+        const songsToggle = document.getElementById('songsToggle');
+        const songsList = document.getElementById('songsList');
+        let songsLoaded = false;
+
+        async function loadSongs() {
+            if (songsLoaded) return;
+
+            try {
+                const res = await fetch('/api/songs');
+                const songs = await res.json();
+
+                if (songs.length === 0) {
+                    songsList.innerHTML = '<div class="song-item" style="justify-content: center; color: #8892b0;">No songs indexed yet</div>';
+                } else {
+                    songsList.innerHTML = songs.map(song => `
+                        <div class="song-item">
+                            <span class="song-id">${song.id}</span>
+                            <div class="song-info">
+                                <div class="song-info-title">${song.title}</div>
+                                <div class="song-info-artist">${song.artist}</div>
+                            </div>
+                            ${song.duration_formatted && song.duration_formatted !== 'Unknown'
+                                ? `<span class="song-duration">${song.duration_formatted}</span>`
+                                : ''}
+                        </div>
+                    `).join('');
+                }
+                songsLoaded = true;
+            } catch (e) {
+                songsList.innerHTML = '<div class="song-item" style="justify-content: center; color: #f5576c;">Failed to load songs</div>';
+            }
+        }
+
+        songsToggle.addEventListener('click', () => {
+            songsToggle.classList.toggle('open');
+            songsList.classList.toggle('open');
+            if (songsList.classList.contains('open')) {
+                loadSongs();
+            }
+        });
+    </script>
+</body>
+</html>
